@@ -1,6 +1,7 @@
 config.json
 Build INFO/
 tests/
+Opens Raid Loot Prompt.txt
 __pycache__/
 *.py[cod]
 *$py.class
