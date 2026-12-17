@@ -1,5 +1,6 @@
 config.json
 Build INFO/
+tests/
 __pycache__/
 *.py[cod]
 *$py.class
