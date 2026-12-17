@@ -1,0 +1,20 @@
+I need to create a two part app that will read an everquest log file to exstract raid say text and copy the attendance logs from that day.
+The user will need to be able to select the date from a calendar to filter the day of the raid we want to get this information. We can then use that date to look through the log and use the date and time stamps.
+
+These items are in the character log file: eqlog_{CHAR}_{SERVER}.txt We will need to be able to select the file location for this.
+I also need it to extract the full Looted text. Example: C:\Users\120ch\Cursor Projects\Opens Raid Loot\Build INFO\Raid Chat\Raid Chat.txt
+The user will need the full all raid log lines with date and time stamp from the day selectected. Example: C:\Users\120ch\Cursor Projects\Opens Raid Loot\Build INFO\Looted Text\Looted Text.txt
+We will base our time frame of looking for looted item from the start to the end of the raid logs.
+The attendance logs are located in another folder. We will need to be able to select the folder that these files will be in since there can be multiple files. We will need all of them for the date selected.
+Example of the attendance file name and its structure: C:\Users\120ch\Cursor Projects\Opens Raid Loot\Build INFO\Attendance\RaidRoster_bristle-20261216-210955.txt
+
+The GUI:
+
+The GUI should have a calendar to select the date.
+The user will need to be able to select the folder location of the attendance log since there will be multiples.
+The user will need to be able to select the log file that we are using for the raid chat and looted text extraction.
+The user will need the ability to add a web hook address for discord that is persistant. Instead of a large button to add the webhook I want it to be add through a menu bar.
+The user will use that webhook to post the information we have exstracted to discord in a text document form through a button "Upload to Discord". Example: C:\Users\120ch\Cursor Projects\Opens Raid Loot\Build INFO\Discord_XyJXijRmgq.png
+
+I want the GUI to be easy to use and function effeciently. Visually I want it to make sense and look modern while being high tech looking due to the graphics ( try extra hard on the graphics for the GUI ).
+Once the user sends the post to discord we will clear memory and report that the files has been sent.
