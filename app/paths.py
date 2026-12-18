@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
+
+APP_DIR_NAME = "Opens Raid Loot"
 
 
 def is_frozen() -> bool:
@@ -26,7 +29,19 @@ def resource_root() -> Path:
 
 
 def writable_root() -> Path:
-    """Directory for config.json — next to the .exe when frozen."""
+    """Directory for config.json.
+
+    Frozen (installed) builds use ``%APPDATA%\\Opens Raid Loot`` because the
+    install folder is replaced on every update. Source runs use the project root.
+    """
     if is_frozen():
-        return Path(sys.executable).resolve().parent
+        base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        return Path(base) / APP_DIR_NAME
     return Path(__file__).resolve().parents[1]
+
+
+def legacy_config_path() -> Path | None:
+    """Where the old portable .exe kept config.json (next to the exe)."""
+    if is_frozen():
+        return Path(sys.executable).resolve().parent / "config.json"
+    return None

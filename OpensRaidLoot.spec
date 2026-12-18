@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Lean one-file build for Opens Raid Loot.
+"""Lean one-folder build for Opens Raid Loot (packaged by the Inno Setup installer).
 
+Output (via build_exe.bat's --distpath): build/app/OpensRaidLoot/OpensRaidLoot.exe plus an _internal/ folder.
 Keeps Qt Widgets/Gui/Core (and their required DLLs/plugins) plus requests.
 Strips WebEngine, QML, Multimedia, 3D, and other unused Qt modules.
 """
@@ -9,7 +10,7 @@ from __future__ import annotations
 
 import os
 
-from PyInstaller.building.api import EXE, PYZ
+from PyInstaller.building.api import COLLECT, EXE, PYZ
 from PyInstaller.building.build_main import Analysis
 from PyInstaller.utils.hooks import collect_dynamic_libs
 
@@ -191,6 +192,8 @@ a = Analysis(
         "app.core.log_parser",
         "app.core.attendance",
         "app.core.discord_upload",
+        "app.core.textio",
+        "app.core.updater",
         "requests",
         "urllib3",
         "certifi",
@@ -218,17 +221,13 @@ pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="OpensRaidLoot",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    upx_exclude=[],
-    runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -236,4 +235,14 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=os.path.join(project_root, "assets", "opens_raid_loot_icon.ico"),
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.zipfiles,
+    a.datas,
+    strip=False,
+    upx=False,
+    name="OpensRaidLoot",
 )

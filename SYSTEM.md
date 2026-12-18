@@ -32,7 +32,7 @@ Examples include both third-person (`Krelix tells the raid, '…'`) and first-pe
 
 ### Loot
 
-Kept when the line contains `has looted`, for example:
+Kept when the line contains `looted` (case-insensitive), for example:
 
 ```text
 [Wed Dec 16 21:03:26 2026] --Zasanas has looted a Diminished Shattered Dominion Wrist Armor from a wax-covered chest .--
@@ -60,7 +60,7 @@ Pattern matched: `RaidRoster_*-YYYYMMDD-*.txt` where `YYYYMMDD` is the selected 
 Character logs can exceed 2 GB. The parser never loads the whole file.
 
 1. Binary-search with file seeks to find the first byte of the selected date and the first byte of the next day.
-2. Stream only that byte range in ~1 MB chunks, carrying a leftover buffer so split lines are not lost.
+2. Stream only that byte range in ~4 MB chunks, carrying a leftover buffer so split lines are not lost.
 3. Decode lines as UTF-8, falling back to Windows-1252.
 4. Cheap byte prefilter keeps only lines that might contain `raid,` or `looted`; everything else is discarded before decode.
 5. Decode and timestamp parse run only on those candidates.
@@ -73,7 +73,9 @@ Posts use the saved webhook with username `LootLogBot`. Each file is its own mes
 1. `RaidLogs(YYYY-MM-DD).txt` — raid chat and loot lines merged into one file, sorted chronologically by log timestamp
 2. Each roster file under its original filename
 
-A short delay between posts reduces rate-limit issues. After a successful upload, extracted text is cleared from memory and the UI reports that the files were sent.
+**Zip rule:** if any single file is larger than 4.5 MB, that file is zipped automatically before sending. The zip uses the original name with `.zip` (for example `RaidLogs(YYYY-MM-DD).zip`), contains the original `.txt`, and its caption ends with "(zipped)". Files at or under 4.5 MB are sent as plain `.txt`. If a file is still over Discord's 10 MB limit after zipping, nothing is sent and the app reports which file is too large.
+
+A short delay between posts reduces rate-limit issues; if Discord answers HTTP 429, the post is retried up to 3 times after the wait Discord requests. After a successful upload, extracted text is cleared from memory and the UI reports that the files were sent.
 
 ## Project layout
 
@@ -82,12 +84,18 @@ app/
   main.py                 # entry point
   core/
     config.py             # load/save config.json
+    textio.py             # shared UTF-8 / Windows-1252 file reader
     log_parser.py         # day seek + raid/loot extract
     attendance.py         # roster file match
     discord_upload.py     # webhook file posts
+    updater.py            # GitHub release check, download, launch installer
   gui/
-    window.py             # main window
-    theme.qss             # dark high-tech styling
+    window.py             # main window (also colors the selected calendar day)
+    theme.qss             # dark high-tech styling (selected calendar day: orange)
+installer/
+  OpensRaidLoot.iss       # Inno Setup installer script
+OpensRaidLoot.spec        # PyInstaller one-folder build
+build_exe.bat             # builds app + installer
 SYSTEM.md
 CHANGELOG.md
 requirements.txt
@@ -108,15 +116,44 @@ Or:
 py -3 -m app.main
 ```
 
-## Build a single executable
+## Build the installer
 
-Double-click or run:
+Requires [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). Double-click or run:
 
 ```bat
 build_exe.bat
 ```
 
-This installs PyInstaller if needed and builds from `OpensRaidLoot.spec` into `dist\OpensRaidLoot.exe`. The spec keeps Qt Widgets/Gui/Core (needed for the UI) and strips unused Qt modules such as WebEngine, QML, Multimedia, and 3D so the one-file exe stays smaller without removing app features. Settings are stored as `config.json` in the same folder as the executable. The build uses `assets/opens_raid_loot_icon.ico` for the exe and window icon.
+1. Reads the version from `app/__init__.py` (`__version__`).
+2. PyInstaller builds the one-folder app from `OpensRaidLoot.spec` into `build\app\OpensRaidLoot\` (`OpensRaidLoot.exe` + `_internal\`), a scratch folder that is not meant to be shared. The spec keeps Qt Widgets/Gui/Core and strips unused Qt modules (WebEngine, QML, Multimedia, 3D, …).
+3. Inno Setup compiles `installer\OpensRaidLoot.iss` into `dist\OpensRaidLoot-Setup-<version>.exe`. This is the only file in `dist\`.
+
+The installer is per-user (no admin prompt): it installs to `%LOCALAPPDATA%\Programs\Opens Raid Loot`, adds a Start Menu shortcut (desktop shortcut optional), and registers an uninstaller. Each install first removes the old `_internal\` folder so stale libraries never linger.
+
+Settings for the installed app live in `%APPDATA%\Opens Raid Loot\config.json` (kept on uninstall and update). On first run, a `config.json` left next to an old portable `OpensRaidLoot.exe` is copied there automatically. Source runs keep using `config.json` in the project root.
+
+## Updates
+
+Installed builds check GitHub on startup (in the background, about 1.5 s after the window opens):
+
+1. Ask `https://api.github.com/repos/Neclub/opens-raid-loot/releases/latest` for the newest release (drafts and pre-releases are ignored).
+2. If its tag (for example `v1.0.3`) is newer than the running version and it has an asset named `OpensRaidLoot-Setup-<version>.exe`, ask the user whether to download and install it (release notes under "Show Details").
+3. On yes: download the installer to `%TEMP%`, verify its size and SHA-256 (from GitHub), run it with `/SILENT /CLOSEAPPLICATIONS`, and close the app. The installer updates the files and relaunches the app.
+
+Offline or GitHub errors are silent. If a scan or upload is running when the check finishes, the prompt is skipped until the next launch. To try the check from source, set `OPENS_RAID_LOOT_CHECK_UPDATES=1`.
+
+### Publishing a release
+
+1. Bump `__version__` in `app/__init__.py` and add a `CHANGELOG.md` entry.
+2. Run `build_exe.bat`.
+3. Commit and push the changes to `main`.
+4. Create a GitHub release tagged `v<version>` and attach `dist\OpensRaidLoot-Setup-<version>.exe` (the name must match exactly), for example:
+
+```bat
+gh release create v<version> dist\OpensRaidLoot-Setup-<version>.exe --title "Opens Raid Loot <version>" --notes-file <notes.md>
+```
+
+The build uses `assets/opens_raid_loot_icon.ico` for the exe, installer, and window icon.
 
 ## Icon
 

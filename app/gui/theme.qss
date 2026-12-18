@@ -45,6 +45,10 @@ QLabel#sectionLabel {
     text-transform: uppercase;
 }
 
+QLabel#mutedLabel {
+    color: #8aa4bd;
+}
+
 QLabel#statusChip {
     background-color: #122033;
     color: #9ec9ff;
@@ -165,9 +169,16 @@ QCalendarWidget QWidget {
 QCalendarWidget QAbstractItemView {
     background-color: #08101a;
     color: #d7e6f5;
-    selection-background-color: #1f6feb;
-    selection-color: #ffffff;
+    selection-background-color: #ff8c1a;
+    selection-color: #1a1005;
     outline: 0;
+}
+
+QCalendarWidget QAbstractItemView::item:selected {
+    background-color: #ff8c1a;
+    color: #1a1005;
+    border: 2px solid #ffe0a8;
+    font-weight: 700;
 }
 
 QCalendarWidget QToolButton {
